@@ -1,176 +1,222 @@
 package main
 
 import (
-	"bufio"
+	"errors"
+	"flag"
 	"fmt"
-	"os"
-	"sort"
-	"strconv"
-	"strings"
-
+	"github.com/Naziks08/rfmth/analyzer"
+	"github.com/Naziks08/rfmth/presentation"
 	"github.com/compilyator/VNTU_GoLang/labs/Lab2Data/footballgoals"
+	"io"
+	"os"
 )
 
 const (
-	minCount = 5
-	maxCount = 100
-	minGoals = 0
-	maxGoals = 12
+	appName    = "rfmth"
+	appVersion = "1.0.0"
+
+	exitSuccess  = 0
+	exitDataErr  = 1
+	exitUsageErr = 2
 )
 
+// GoalSource описує джерело даних про результативність футбольних матчів.
+type GoalSource interface {
+	Generate(count int, competition string) ([]int, error)
+	GenerateWithSeed(count int, competition string, seed int64) ([]int, error)
+}
+
+type footballGoalsSource struct{}
+
+func (footballGoalsSource) Generate(count int, competition string) ([]int, error) {
+	return footballgoals.Generate(count, competition)
+}
+
+func (footballGoalsSource) GenerateWithSeed(count int, competition string, seed int64) ([]int, error) {
+	return footballgoals.GenerateWithSeed(count, competition, seed)
+}
+
 func main() {
-	reader := bufio.NewReader(os.Stdin)
-	fmt.Println("Лабораторна робота №2, варіант 18")
-	fmt.Println("Результативність футбольних матчів")
-	fmt.Println("Тип: int; одиниця: голи в матчі; діапазон: 0–12")
-	fmt.Println("Категорії: 0 – без голів, 1–2 – низька, 3–4 – середня, 5+ – висока")
-
-	count := readCount(reader)
-	competition := readCompetition(reader)
-	values, err := footballgoals.Generate(count, competition)
-	if err != nil {
-		fmt.Printf("Помилка генератора: %v\n", err)
-		return
-	}
-	if len(values) != count {
-		fmt.Printf("Помилка: очікувалося %d значень, отримано %d\n", count, len(values))
-		return
-	}
-	for _, value := range values {
-		if value < minGoals || value > maxGoals {
-			fmt.Printf("Помилка: значення %d поза діапазоном %d–%d\n", value, minGoals, maxGoals)
-			return
-		}
-	}
-
-	fmt.Printf("\nТурнір або ліга: %s\n", competition)
-	fmt.Printf("Отриманий ряд: %v голів\n", values)
-	printStatistics(values)
-
-	frequencies := frequenciesOf(values)
-	fmt.Println("Категорії у визначеному порядку:")
-	for _, category := range []string{"без голів", "низька результативність", "середня", "висока"} {
-		fmt.Printf(" %-25s %d\n", category, categoryFrequency(values, category))
-	}
-	printDuplicates(values, frequencies)
-
-	seed := int64(18)
-	first, firstErr := footballgoals.GenerateWithSeed(5, competition, seed)
-	second, secondErr := footballgoals.GenerateWithSeed(5, competition, seed)
-	if firstErr == nil && secondErr == nil {
-		fmt.Printf("\nПеревірка seed %d: однаковий результат - %v\n", seed, equalSlices(first, second))
-		fmt.Printf("Контрольний малий ряд: %v\n", first)
-	}
+	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr, footballGoalsSource{}))
 }
 
-func readCount(reader *bufio.Reader) int {
-	for {
-		fmt.Printf("Введіть кількість матчів (%d–%d): ", minCount, maxCount)
-		line, _ := reader.ReadString('\n')
-		value, err := strconv.Atoi(strings.TrimSpace(line))
-		if err == nil && value >= minCount && value <= maxCount {
-			return value
-		}
-		fmt.Println("Помилка: введіть ціле число від 5 до 100.")
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer, source GoalSource) int {
+	if len(args) == 0 {
+		return runInteractive(stdin, stdout, stderr, source)
 	}
-}
-
-func readCompetition(reader *bufio.Reader) string {
-	for {
-		fmt.Print("Введіть турнір або лігу: ")
-		line, _ := reader.ReadString('\n')
-		value := strings.TrimSpace(line)
-		if value != "" {
-			return value
-		}
-		fmt.Println("Помилка: предметний параметр не може бути порожнім.")
+	if args[0] == "--" {
+		args = args[1:]
 	}
-}
-
-func printStatistics(values []int) {
-	min, max := values[0], values[0]
-	sum := 0
-	for _, value := range values {
-		sum += value
-		if value < min {
-			min = value
-		}
-		if value > max {
-			max = value
-		}
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, "Помилка виклику: не вказано підкоманду (очікується analyze, help або version).")
+		printShortUsage(stderr)
+		return exitUsageErr
 	}
-	fmt.Printf("Кількість: %d\nСума: %d\nМінімум: %d\nМаксимум: %d\nСереднє: %.2f\n", len(values), sum, min, max, float64(sum)/float64(len(values)))
-}
 
-func categoryFrequency(values []int, category string) int {
-	count := 0
-	for _, value := range values {
-		if categoryOf(value) == category {
-			count++
+	subcommand := args[0]
+	rest := args[1:]
+
+	switch subcommand {
+	case "analyze":
+		return runAnalyze(rest, stdout, stderr, source, presentation.WriteReport)
+	case "help", "-h", "--help":
+		if len(rest) > 0 {
+			fmt.Fprintf(stderr, "Помилка аргументів: підкоманда %q не приймає додаткових параметрів: %v\n", subcommand, rest)
+			return exitUsageErr
 		}
-	}
-	return count
-}
-
-func categoryOf(value int) string {
-	switch {
-	case value == 0:
-		return "без голів"
-	case value <= 2:
-		return "низька результативність"
-	case value <= 4:
-		return "середня"
+		printRootHelp(stdout)
+		return exitSuccess
+	case "version":
+		if len(rest) > 0 {
+			fmt.Fprintf(stderr, "Помилка аргументів: підкоманда version не приймає додаткових параметрів: %v\n", rest)
+			return exitUsageErr
+		}
+		fmt.Fprintf(stdout, "%s v%s — Варіант 18: Результативність футбольних матчів\n", appName, appVersion)
+		return exitSuccess
 	default:
-		return "висока"
+		fmt.Fprintf(stderr, "Помилка виклику: невідома підкоманда %q.\n", subcommand)
+		printShortUsage(stderr)
+		return exitUsageErr
 	}
 }
 
-func frequenciesOf(values []int) map[int]int {
-	frequencies := make(map[int]int)
-	for _, value := range values {
-		frequencies[value]++
+func runAnalyze(args []string, stdout, stderr io.Writer, source GoalSource, writeReport func(io.Writer, analyzer.MatchReport) error) int {
+	fs := flag.NewFlagSet("analyze", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+
+	var (
+		count   int
+		subject string
+		seed    int64
+	)
+	fs.IntVar(&count, "count", 0, "Кількість матчів (від 5 до 100, обов'язковий)")
+	fs.StringVar(&subject, "subject", "", "Назва турніру або ліги (1..100 символів, обов'язковий)")
+	fs.Int64Var(&seed, "seed", 0, "Фіксований seed для відтворюваної генерації (необов'язковий)")
+
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			printAnalyzeHelp(stdout)
+			return exitSuccess
+		}
+		fmt.Fprintf(stderr, "Помилка параметрів analyze: %v\n", err)
+		printAnalyzeShortUsage(stderr)
+		return exitUsageErr
 	}
-	return frequencies
+
+	if fs.NArg() > 0 {
+		fmt.Fprintf(stderr, "Помилка параметрів: зайві позиційні аргументи: %v\n", fs.Args())
+		printAnalyzeShortUsage(stderr)
+		return exitUsageErr
+	}
+
+	var hasCount, hasSubject, hasSeed bool
+	fs.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "count":
+			hasCount = true
+		case "subject":
+			hasSubject = true
+		case "seed":
+			hasSeed = true
+		}
+	})
+
+	if !hasCount {
+		fmt.Fprintln(stderr, "Помилка аргументів: обов'язковий прапорець --count не задано (дозволено від 5 до 100).")
+		return exitUsageErr
+	}
+	if err := analyzer.ValidateCount(count); err != nil {
+		fmt.Fprintf(stderr, "Помилка аргументів: %v\n", err)
+		return exitUsageErr
+	}
+
+	if !hasSubject {
+		fmt.Fprintln(stderr, "Помилка аргументів: обов'язковий прапорець --subject не задано.")
+		return exitUsageErr
+	}
+	cleanSubject, err := analyzer.ValidateCompetition(subject)
+	if err != nil {
+		fmt.Fprintf(stderr, "Помилка аргументів: %v\n", err)
+		return exitUsageErr
+	}
+
+	if source == nil {
+		fmt.Fprintln(stderr, "Помилка генератора: джерело даних не налаштовано.")
+		return exitDataErr
+	}
+
+	var rawGoals []int
+	if hasSeed {
+		rawGoals, err = source.GenerateWithSeed(count, cleanSubject, seed)
+	} else {
+		rawGoals, err = source.Generate(count, cleanSubject)
+	}
+	if err != nil {
+		fmt.Fprintf(stderr, "Помилка генератора: %v\n", err)
+		return exitDataErr
+	}
+
+	if err := analyzer.ValidateRawGoals(rawGoals, count); err != nil {
+		fmt.Fprintf(stderr, "Помилка даних: %v\n", err)
+		return exitDataErr
+	}
+
+	series, err := analyzer.NewMatchSeries(cleanSubject, rawGoals)
+	if err != nil {
+		fmt.Fprintf(stderr, "Помилка даних: %v\n", err)
+		return exitDataErr
+	}
+
+	report, err := series.Analyze()
+	if err != nil {
+		fmt.Fprintf(stderr, "Помилка аналізу: %v\n", err)
+		return exitDataErr
+	}
+
+	if err := writeReport(stdout, report); err != nil {
+		fmt.Fprintf(stderr, "Помилка виведення: %v\n", err)
+		return exitDataErr
+	}
+	return exitSuccess
 }
 
-func printDuplicates(values []int, frequencies map[int]int) {
-	duplicates := make([]int, 0)
-	for value, frequency := range frequencies {
-		if frequency > 1 {
-			duplicates = append(duplicates, value)
-		}
-	}
-	sort.Ints(duplicates)
-	if len(duplicates) == 0 {
-		fmt.Println("Повторів немає.")
-		return
-	}
-	fmt.Println("Повторювані значення:")
-	for _, value := range duplicates {
-		fmt.Printf(" %d голів - %d раз(и)\n", value, frequencies[value])
-	}
-	for _, value := range duplicates {
-		manualCount := 0
-		for _, item := range values {
-			if item == value {
-				manualCount++
-			}
-		}
-		if manualCount != frequencies[value] {
-			fmt.Println("Помилка: частоти map і повного перебору не збігаються.")
-		}
-	}
+func printShortUsage(w io.Writer) {
+	fmt.Fprintf(w, "Використання: %s [analyze|help|version] [прапорці]\n", appName)
+	fmt.Fprintf(w, "Запустіть '%s help' або '%s analyze -h' для довідки.\n", appName, appName)
 }
 
-func equalSlices(left, right []int) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	for index := range left {
-		if left[index] != right[index] {
-			return false
-		}
-	}
-	return true
+func printRootHelp(w io.Writer) {
+	fmt.Fprintf(w, "%s — CLI-аналізатор результативності футбольних матчів\n", appName)
+	fmt.Fprintln(w, "Наскрізний варіант: № 18 — Результативність футбольних матчів")
+	fmt.Fprintln(w, "Тип даних: int; одиниця: голи в матчі; діапазон: 0–12")
+	fmt.Fprintln(w, "Категорії: 0 – без голів, 1–2 – низька результативність, 3–4 – середня, 5+ – висока")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Підкоманди:")
+	fmt.Fprintln(w, "  analyze   Згенерувати й проаналізувати серію футбольних матчів")
+	fmt.Fprintln(w, "  help      Показати цю довідку")
+	fmt.Fprintln(w, "  version   Показати версію утиліти та варіант")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Приклади:")
+	fmt.Fprintln(w, "  go run .    (введіть кількість матчів і назву ліги в терміналі)")
+	fmt.Fprintf(w, "  %s analyze --count 20 --subject \"УПЛ\"\n", appName)
+	fmt.Fprintf(w, "  %s analyze --count 20 --subject \"УПЛ\" --seed 42\n", appName)
+	fmt.Fprintf(w, "  go run . -- analyze --count 20 --subject \"УПЛ\"\n")
 }
 
+func printAnalyzeShortUsage(w io.Writer) {
+	fmt.Fprintf(w, "Використання: %s analyze --count <5..100> --subject <назва> [--seed <int64>]\n", appName)
+}
+
+func printAnalyzeHelp(w io.Writer) {
+	fmt.Fprintf(w, "%s analyze — запуск аналізу серії футбольних матчів (варіант 18)\n\n", appName)
+	fmt.Fprintln(w, "Прапорці:")
+	fmt.Fprintln(w, "  --count int      Кількість матчів від 5 до 100 включно (обов'язковий)")
+	fmt.Fprintln(w, "  --subject string Назва турніру або ліги, 1..100 символів після обрізання пробілів (обов'язковий)")
+	fmt.Fprintln(w, "  --seed int64     Фіксований seed для відтворюваної генерації (необов'язковий)")
+	fmt.Fprintln(w, "  -h, --help       Показати довідку для підкоманди analyze")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Коди завершення:")
+	fmt.Fprintln(w, "  0  Успішне виконання")
+	fmt.Fprintln(w, "  1  Помилка отримання або аналізу даних")
+	fmt.Fprintln(w, "  2  Помилка виклику або аргументів командного рядка")
+}

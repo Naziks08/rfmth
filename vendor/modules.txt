@@ -1,0 +1,4 @@
+# github.com/compilyator/VNTU_GoLang/labs/Lab2Data v0.0.0-20261112211258-3b6a92c8c2f2
+## explicit; go 1.25
+github.com/compilyator/VNTU_GoLang/labs/Lab2Data/footballgoals
+github.com/compilyator/VNTU_GoLang/labs/Lab2Data/internal/generator

@@ -1,4 +1,4 @@
-module rfmath
+module github.com/Naziks08/rfmth
 
 go 1.27.1
 
