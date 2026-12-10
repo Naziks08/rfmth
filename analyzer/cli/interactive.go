@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"bufio"
@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/Naziks08/rfmth/analyzer"
-	"github.com/Naziks08/rfmth/presentation"
 )
 
 func runInteractive(stdin io.Reader, stdout, stderr io.Writer, source GoalSource) int {
@@ -42,7 +41,7 @@ func runInteractive(stdin io.Reader, stdout, stderr io.Writer, source GoalSource
 			fmt.Fprintln(stderr, err)
 			continue
 		}
-		return runAnalyze([]string{"--count", strconv.Itoa(count), "--subject", competition}, stdout, stderr, source, presentation.WriteInteractiveReport)
+		return runAnalyze([]string{"--count", strconv.Itoa(count), "--subject", competition}, stdout, stderr, source, WriteInteractiveReport)
 	}
 }
 

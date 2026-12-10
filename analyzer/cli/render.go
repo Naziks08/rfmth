@@ -1,6 +1,4 @@
-// Package presentation відповідає за форматування результатів аналізу
-// у переданий io.Writer без виконання предметних обчислень.
-package presentation
+package cli
 
 import (
 	"fmt"

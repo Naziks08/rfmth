@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"bytes"
@@ -35,7 +35,7 @@ func TestInteractiveRun(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	source := &stubGoalSource{values: []int{0, 1, 2, 3, 4, 5}}
 	input := strings.NewReader("abc\r\n4\r\n101\r\n6\r\n  \r\n  Перша ліга  ")
-	if code := run(nil, input, &stdout, &stderr, source); code != exitSuccess {
+	if code := Run(nil, input, &stdout, &stderr, source); code != exitSuccess {
 		t.Fatalf("exit code = %d, stderr = %q", code, stderr.String())
 	}
 	if source.calledCount != 6 || source.calledSubj != "Перша ліга" || source.calledSeed {
@@ -59,7 +59,7 @@ func TestInteractiveInputEndsEarly(t *testing.T) {
 	for _, input := range []string{"", "5\n"} {
 		var stderr bytes.Buffer
 		source := &stubGoalSource{}
-		if code := run(nil, strings.NewReader(input), &bytes.Buffer{}, &stderr, source); code != exitUsageErr {
+		if code := Run(nil, strings.NewReader(input), &bytes.Buffer{}, &stderr, source); code != exitUsageErr {
 			t.Errorf("input %q: exit code = %d, want %d", input, code, exitUsageErr)
 		}
 		if source.calledCount != 0 || !strings.Contains(stderr.String(), "Введення завершено") {
@@ -248,7 +248,7 @@ func TestRunCLI_TableDriven(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			gotCode := run(tc.args, strings.NewReader(""), &stdout, &stderr, tc.source)
+			gotCode := Run(tc.args, strings.NewReader(""), &stdout, &stderr, tc.source)
 
 			if gotCode != tc.wantCode {
 				t.Errorf("exit code = %d, want %d (stdout=%q, stderr=%q)", gotCode, tc.wantCode, stdout.String(), stderr.String())

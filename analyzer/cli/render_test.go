@@ -1,4 +1,4 @@
-package presentation_test
+package cli_test
 
 import (
 	"bytes"
@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/Naziks08/rfmth/analyzer"
-	"github.com/Naziks08/rfmth/presentation"
+	"github.com/Naziks08/rfmth/analyzer/cli"
 )
 
 func TestWriteReport(t *testing.T) {
@@ -20,7 +20,7 @@ func TestWriteReport(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	if err := presentation.WriteReport(&buf, report); err != nil {
+	if err := cli.WriteReport(&buf, report); err != nil {
 		t.Fatalf("WriteReport() error = %v", err)
 	}
 
@@ -58,14 +58,14 @@ func TestWriteReport_NoDuplicatesAndNilWriter(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	if err := presentation.WriteReport(&buf, report); err != nil {
+	if err := cli.WriteReport(&buf, report); err != nil {
 		t.Fatalf("WriteReport() error = %v", err)
 	}
 	if !strings.Contains(buf.String(), "Повторів немає.") {
 		t.Errorf("expected 'Повторів немає.' in output, got:\n%s", buf.String())
 	}
 
-	if err := presentation.WriteReport(nil, report); err == nil {
+	if err := cli.WriteReport(nil, report); err == nil {
 		t.Errorf("WriteReport(nil, report) expected error, got nil")
 	}
 }
