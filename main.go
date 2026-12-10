@@ -1,17 +1,13 @@
 package main
 
 import (
-	"bufio"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
-	"strconv"
-	"strings"
-
 	"github.com/Naziks08/rfmth/analyzer"
-	"github.com/Naziks08/rfmth/analyzer/cli"
+	"github.com/Naziks08/rfmth/presentation"
 	"github.com/compilyator/VNTU_GoLang/labs/Lab2Data/footballgoals"
 )
 
@@ -24,13 +20,29 @@ const (
 	exitUsageErr = 2
 )
 
-func main() {
-	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+
+type GoalSource interface {
+	Generate(count int, competition string) ([]int, error)
+	GenerateWithSeed(count int, competition string, seed int64) ([]int, error)
 }
 
-func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+type footballGoalsSource struct{}
+
+func (footballGoalsSource) Generate(count int, competition string) ([]int, error) {
+	return footballgoals.Generate(count, competition)
+}
+
+func (footballGoalsSource) GenerateWithSeed(count int, competition string, seed int64) ([]int, error) {
+	return footballgoals.GenerateWithSeed(count, competition, seed)
+}
+
+func main() {
+	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr, footballGoalsSource{}))
+}
+
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer, source GoalSource) int {
 	if len(args) == 0 {
-		return runInteractive(stdin, stdout, stderr)
+		return runInteractive(stdin, stdout, stderr, source)
 	}
 	if args[0] == "--" {
 		args = args[1:]
@@ -46,7 +58,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 
 	switch subcommand {
 	case "analyze":
-		return runAnalyze(rest, stdout, stderr)
+		return runAnalyze(rest, stdout, stderr, source, presentation.WriteReport)
 	case "help", "-h", "--help":
 		if len(rest) > 0 {
 			fmt.Fprintf(stderr, "Помилка аргументів: підкоманда %q не приймає додаткових параметрів: %v\n", subcommand, rest)
@@ -68,7 +80,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 }
 
-func runAnalyze(args []string, stdout, stderr io.Writer) int {
+func runAnalyze(args []string, stdout, stderr io.Writer, source GoalSource, writeReport func(io.Writer, analyzer.MatchReport) error) int {
 	fs := flag.NewFlagSet("analyze", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 
@@ -128,17 +140,36 @@ func runAnalyze(args []string, stdout, stderr io.Writer) int {
 		return exitUsageErr
 	}
 
-	var selectedSeed *int64
-	if hasSeed {
-		selectedSeed = &seed
+	if source == nil {
+		fmt.Fprintln(stderr, "Помилка генератора: джерело даних не налаштовано.")
+		return exitDataErr
 	}
-	return analyze(count, cleanSubject, selectedSeed, stdout, stderr, cli.WriteReport)
-}
 
-func analyze(count int, competition string, seed *int64, stdout, stderr io.Writer, writeReport func(io.Writer, analyzer.MatchReport) error) int {
-	report, err := cli.GenerateReport(footballGoalsSource{}, count, competition, seed)
+	var rawGoals []int
+	if hasSeed {
+		rawGoals, err = source.GenerateWithSeed(count, cleanSubject, seed)
+	} else {
+		rawGoals, err = source.Generate(count, cleanSubject)
+	}
 	if err != nil {
-		fmt.Fprintln(stderr, err)
+		fmt.Fprintf(stderr, "Помилка генератора: %v\n", err)
+		return exitDataErr
+	}
+
+	if err := analyzer.ValidateRawGoals(rawGoals, count); err != nil {
+		fmt.Fprintf(stderr, "Помилка даних: %v\n", err)
+		return exitDataErr
+	}
+
+	series, err := analyzer.NewMatchSeries(cleanSubject, rawGoals)
+	if err != nil {
+		fmt.Fprintf(stderr, "Помилка даних: %v\n", err)
+		return exitDataErr
+	}
+
+	report, err := series.Analyze()
+	if err != nil {
+		fmt.Fprintf(stderr, "Помилка аналізу: %v\n", err)
 		return exitDataErr
 	}
 
@@ -188,58 +219,4 @@ func printAnalyzeHelp(w io.Writer) {
 	fmt.Fprintln(w, "  0  Успішне виконання")
 	fmt.Fprintln(w, "  1  Помилка отримання або аналізу даних")
 	fmt.Fprintln(w, "  2  Помилка виклику або аргументів командного рядка")
-}
-
-func runInteractive(stdin io.Reader, stdout, stderr io.Writer) int {
-	fmt.Fprintln(stdout, "Лабораторна робота №3, варіант 18")
-	fmt.Fprintln(stdout, "Результативність футбольних матчів")
-	fmt.Fprintf(stdout, "Тип: int; одиниця: голи в матчі; діапазон: %d–%d\n", analyzer.MinMatchGoals, analyzer.MaxMatchGoals)
-	fmt.Fprintln(stdout, "Категорії: 0 – без голів, 1–2 – низька, 3–4 – середня, 5+ – висока")
-
-	scanner := bufio.NewScanner(stdin)
-	var count int
-	for {
-		fmt.Fprintf(stdout, "Введіть кількість матчів (%d–%d): ", analyzer.MinMatchCount, analyzer.MaxMatchCount)
-		if !scanner.Scan() {
-			return inputFailure(scanner.Err(), stderr)
-		}
-		value, err := strconv.Atoi(strings.TrimSpace(scanner.Text()))
-		if err == nil && analyzer.ValidateCount(value) == nil {
-			count = value
-			break
-		}
-		fmt.Fprintf(stderr, "Введіть ціле число від %d до %d.\n", analyzer.MinMatchCount, analyzer.MaxMatchCount)
-	}
-
-	for {
-		fmt.Fprint(stdout, "Введіть турнір або лігу: ")
-		if !scanner.Scan() {
-			return inputFailure(scanner.Err(), stderr)
-		}
-		competition, err := analyzer.ValidateCompetition(scanner.Text())
-		if err != nil {
-			fmt.Fprintln(stderr, err)
-			continue
-		}
-		return analyze(count, competition, nil, stdout, stderr, cli.WriteInteractiveReport)
-	}
-}
-
-func inputFailure(err error, stderr io.Writer) int {
-	if err != nil {
-		fmt.Fprintf(stderr, "Помилка читання: %v\n", err)
-		return exitDataErr
-	}
-	fmt.Fprintln(stderr, "Введення завершено до отримання всіх даних.")
-	return exitUsageErr
-}
-
-type footballGoalsSource struct{}
-
-func (footballGoalsSource) Generate(count int, competition string) ([]int, error) {
-	return footballgoals.Generate(count, competition)
-}
-
-func (footballGoalsSource) GenerateWithSeed(count int, competition string, seed int64) ([]int, error) {
-	return footballgoals.GenerateWithSeed(count, competition, seed)
 }
