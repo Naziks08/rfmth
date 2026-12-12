@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"bufio"
@@ -8,11 +8,9 @@ import (
 	"strings"
 
 	"github.com/Naziks08/rfmth/analyzer"
-	"github.com/Naziks08/rfmth/analyzer/cli"
-	"github.com/Naziks08/rfmth/presentation"
 )
 
-func runInteractive(stdin io.Reader, stdout, stderr io.Writer, source cli.GoalSource) int {
+func runInteractive(stdin io.Reader, stdout, stderr io.Writer, source GoalSource) int {
 	fmt.Fprintln(stdout, "Лабораторна робота №3, варіант 18")
 	fmt.Fprintln(stdout, "Результативність футбольних матчів")
 	fmt.Fprintf(stdout, "Тип: int; одиниця: голи в матчі; діапазон: %d–%d\n", analyzer.MinMatchGoals, analyzer.MaxMatchGoals)
@@ -43,7 +41,7 @@ func runInteractive(stdin io.Reader, stdout, stderr io.Writer, source cli.GoalSo
 			fmt.Fprintln(stderr, err)
 			continue
 		}
-		return runAnalyze([]string{"--count", strconv.Itoa(count), "--subject", competition}, stdout, stderr, source, presentation.WriteInteractiveReport)
+		return runAnalyze([]string{"--count", strconv.Itoa(count), "--subject", competition}, stdout, stderr, source, WriteInteractiveReport)
 	}
 }
 

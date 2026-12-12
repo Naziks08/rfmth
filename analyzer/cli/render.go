@@ -4,7 +4,7 @@ import (
 	"io"
 
 	"github.com/Naziks08/rfmth/analyzer"
-	"github.com/Naziks08/rfmth/presentation"
+	"github.com/Naziks08/rfmth/analyzer/presentation"
 )
 
 // WriteReport виводить повний звіт у w.
