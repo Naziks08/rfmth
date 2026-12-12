@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+
 	"github.com/Naziks08/rfmth/analyzer"
+	"github.com/Naziks08/rfmth/analyzer/cli"
 	"github.com/Naziks08/rfmth/presentation"
 	"github.com/compilyator/VNTU_GoLang/labs/Lab2Data/footballgoals"
 )
@@ -19,12 +21,6 @@ const (
 	exitDataErr  = 1
 	exitUsageErr = 2
 )
-
-
-type GoalSource interface {
-	Generate(count int, competition string) ([]int, error)
-	GenerateWithSeed(count int, competition string, seed int64) ([]int, error)
-}
 
 type footballGoalsSource struct{}
 
@@ -40,7 +36,7 @@ func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr, footballGoalsSource{}))
 }
 
-func run(args []string, stdin io.Reader, stdout, stderr io.Writer, source GoalSource) int {
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer, source cli.GoalSource) int {
 	if len(args) == 0 {
 		return runInteractive(stdin, stdout, stderr, source)
 	}
@@ -80,7 +76,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, source GoalSo
 	}
 }
 
-func runAnalyze(args []string, stdout, stderr io.Writer, source GoalSource, writeReport func(io.Writer, analyzer.MatchReport) error) int {
+func runAnalyze(args []string, stdout, stderr io.Writer, source cli.GoalSource, writeReport func(io.Writer, analyzer.MatchReport) error) int {
 	fs := flag.NewFlagSet("analyze", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 
@@ -140,36 +136,13 @@ func runAnalyze(args []string, stdout, stderr io.Writer, source GoalSource, writ
 		return exitUsageErr
 	}
 
-	if source == nil {
-		fmt.Fprintln(stderr, "Помилка генератора: джерело даних не налаштовано.")
-		return exitDataErr
-	}
-
-	var rawGoals []int
+	var requestedSeed *int64
 	if hasSeed {
-		rawGoals, err = source.GenerateWithSeed(count, cleanSubject, seed)
-	} else {
-		rawGoals, err = source.Generate(count, cleanSubject)
+		requestedSeed = &seed
 	}
+	report, err := cli.GenerateReport(source, count, cleanSubject, requestedSeed)
 	if err != nil {
-		fmt.Fprintf(stderr, "Помилка генератора: %v\n", err)
-		return exitDataErr
-	}
-
-	if err := analyzer.ValidateRawGoals(rawGoals, count); err != nil {
-		fmt.Fprintf(stderr, "Помилка даних: %v\n", err)
-		return exitDataErr
-	}
-
-	series, err := analyzer.NewMatchSeries(cleanSubject, rawGoals)
-	if err != nil {
-		fmt.Fprintf(stderr, "Помилка даних: %v\n", err)
-		return exitDataErr
-	}
-
-	report, err := series.Analyze()
-	if err != nil {
-		fmt.Fprintf(stderr, "Помилка аналізу: %v\n", err)
+		fmt.Fprintln(stderr, err)
 		return exitDataErr
 	}
 
