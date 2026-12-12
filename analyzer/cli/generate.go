@@ -3,8 +3,10 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/Naziks08/rfmth/analyzer"
+	"github.com/Naziks08/rfmth/analyzer/dataset"
 )
 
 // GoalSource описує джерело даних про результативність футбольних матчів.
@@ -15,8 +17,16 @@ type GoalSource interface {
 
 // GenerateReport генерує перевірену серію матчів і розраховує її статистику.
 func GenerateReport(source GoalSource, count int, competition string, seed *int64) (analyzer.MatchReport, error) {
+	data, err := generateDataset(source, count, competition, seed)
+	if err != nil {
+		return analyzer.MatchReport{}, err
+	}
+	return data.Series.Analyze()
+}
+
+func generateDataset(source GoalSource, count int, competition string, seed *int64) (dataset.Dataset, error) {
 	if source == nil {
-		return analyzer.MatchReport{}, errors.New("Помилка генератора: джерело даних не налаштовано.")
+		return dataset.Dataset{}, errors.New("Помилка генератора: джерело даних не налаштовано.")
 	}
 	var rawGoals []int
 	var err error
@@ -26,18 +36,14 @@ func GenerateReport(source GoalSource, count int, competition string, seed *int6
 		rawGoals, err = source.GenerateWithSeed(count, competition, *seed)
 	}
 	if err != nil {
-		return analyzer.MatchReport{}, fmt.Errorf("Помилка генератора: %w", err)
+		return dataset.Dataset{}, fmt.Errorf("Помилка генератора: %w", err)
 	}
 	if err := analyzer.ValidateRawGoals(rawGoals, count); err != nil {
-		return analyzer.MatchReport{}, fmt.Errorf("Помилка даних: %w", err)
+		return dataset.Dataset{}, fmt.Errorf("Помилка даних: %w", err)
 	}
 	series, err := analyzer.NewMatchSeries(competition, rawGoals)
 	if err != nil {
-		return analyzer.MatchReport{}, fmt.Errorf("Помилка даних: %w", err)
+		return dataset.Dataset{}, fmt.Errorf("Помилка даних: %w", err)
 	}
-	report, err := series.Analyze()
-	if err != nil {
-		return analyzer.MatchReport{}, fmt.Errorf("Помилка аналізу: %w", err)
-	}
-	return report, nil
+	return dataset.Dataset{Series: series, AcquiredAt: time.Now().UTC(), Seed: seed}, nil
 }

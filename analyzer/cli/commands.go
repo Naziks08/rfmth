@@ -11,7 +11,7 @@ import (
 
 const (
 	appName    = "rfmth"
-	appVersion = "1.0.0"
+	appVersion = "1.1.0"
 
 	exitSuccess  = 0
 	exitDataErr  = 1
@@ -63,14 +63,8 @@ func runAnalyze(args []string, stdout, stderr io.Writer, source GoalSource, writ
 	fs := flag.NewFlagSet("analyze", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 
-	var (
-		count   int
-		subject string
-		seed    int64
-	)
-	fs.IntVar(&count, "count", 0, "Кількість матчів (від 5 до 100, обов'язковий)")
-	fs.StringVar(&subject, "subject", "", "Назва турніру або ліги (1..100 символів, обов'язковий)")
-	fs.Int64Var(&seed, "seed", 0, "Фіксований seed для відтворюваної генерації (необов'язковий)")
+	var opts analyzeOptions
+	opts.flags(fs)
 
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -92,43 +86,21 @@ func runAnalyze(args []string, stdout, stderr io.Writer, source GoalSource, writ
 		return exitUsageErr
 	}
 
-	var hasCount, hasSubject, hasSeed bool
-	fs.Visit(func(f *flag.Flag) {
-		switch f.Name {
-		case "count":
-			hasCount = true
-		case "subject":
-			hasSubject = true
-		case "seed":
-			hasSeed = true
-		}
-	})
-
-	if !hasCount {
-		fmt.Fprintln(stderr, "Помилка аргументів: обов'язковий прапорець --count не задано (дозволено від 5 до 100).")
-		return exitUsageErr
-	}
-	if err := analyzer.ValidateCount(count); err != nil {
+	if err := opts.validate(fs); err != nil {
 		fmt.Fprintf(stderr, "Помилка аргументів: %v\n", err)
 		return exitUsageErr
 	}
-
-	if !hasSubject {
-		fmt.Fprintln(stderr, "Помилка аргументів: обов'язковий прапорець --subject не задано.")
-		return exitUsageErr
-	}
-	cleanSubject, err := analyzer.ValidateCompetition(subject)
+	data, err := opts.collect(source)
 	if err != nil {
-		fmt.Fprintf(stderr, "Помилка аргументів: %v\n", err)
-		return exitUsageErr
+		fmt.Fprintln(stderr, err)
+		return exitDataErr
 	}
-
-	var requestedSeed *int64
-	if hasSeed {
-		requestedSeed = &seed
-	}
-	report, err := GenerateReport(source, count, cleanSubject, requestedSeed)
+	report, err := data.Series.Analyze()
 	if err != nil {
+		fmt.Fprintf(stderr, "Помилка аналізу: %v\n", err)
+		return exitDataErr
+	}
+	if err := opts.writeFiles(data, report); err != nil {
 		fmt.Fprintln(stderr, err)
 		return exitDataErr
 	}
@@ -152,11 +124,12 @@ func printRootHelp(w io.Writer) {
 	fmt.Fprintln(w, "Категорії: 0 – без голів, 1–2 – низька результативність, 3–4 – середня, 5+ – висока")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Підкоманди:")
-	fmt.Fprintln(w, "  analyze   Згенерувати й проаналізувати серію футбольних матчів")
+	fmt.Fprintln(w, "  analyze   Проаналізувати матчі з генератора (online) або JSON (offline)")
 	fmt.Fprintln(w, "  help      Показати цю довідку")
 	fmt.Fprintln(w, "  version   Показати версію утиліти та варіант")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Приклади:")
+	fmt.Fprintln(w, "  go run . -- analyze --mode offline --input dataset.json --report matches.html")
 	fmt.Fprintln(w, "  go run .    (введіть кількість матчів і назву ліги в терміналі)")
 	fmt.Fprintf(w, "  %s analyze --count 20 --subject \"УПЛ\"\n", appName)
 	fmt.Fprintf(w, "  %s analyze --count 20 --subject \"УПЛ\" --seed 42\n", appName)
@@ -164,12 +137,18 @@ func printRootHelp(w io.Writer) {
 }
 
 func printAnalyzeShortUsage(w io.Writer) {
-	fmt.Fprintf(w, "Використання: %s analyze --count <5..100> --subject <назва> [--seed <int64>]\n", appName)
+	fmt.Fprintf(w, "Використання: %s analyze [--mode online] --count <5..100> --subject <назва> [--seed N] [--save PATH] [--report PATH]\nабо: analyze --mode offline [--input PATH] [--report PATH]\n", appName)
 }
 
 func printAnalyzeHelp(w io.Writer) {
 	fmt.Fprintf(w, "%s analyze — запуск аналізу серії футбольних матчів (варіант 18)\n\n", appName)
-	fmt.Fprintln(w, "Прапорці:")
+	fmt.Fprintln(w, "Режим online (типово): --count та --subject обов’язкові. --input заборонено.")
+	fmt.Fprintln(w, "Режим offline: --input PATH (типово dataset.json). --count, --subject, --seed і --save заборонені.")
+	fmt.Fprintln(w, "  --mode online|offline    Джерело матчів")
+	fmt.Fprintln(w, "  --save PATH              Зберегти новий JSON у режимі online")
+	fmt.Fprintln(w, "  --report PATH            Створити HTML в обох режимах")
+	fmt.Fprintln(w, "Шляхи відносні до поточного каталогу. Наявні файли не перезаписуються.")
+	fmt.Fprintln(w, "Прапорці генератора (online):")
 	fmt.Fprintln(w, "  --count int      Кількість матчів від 5 до 100 включно (обов'язковий)")
 	fmt.Fprintln(w, "  --subject string Назва турніру або ліги, 1..100 символів після обрізання пробілів (обов'язковий)")
 	fmt.Fprintln(w, "  --seed int64     Фіксований seed для відтворюваної генерації (необов'язковий)")
@@ -177,6 +156,6 @@ func printAnalyzeHelp(w io.Writer) {
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Коди завершення:")
 	fmt.Fprintln(w, "  0  Успішне виконання")
-	fmt.Fprintln(w, "  1  Помилка отримання або аналізу даних")
+	fmt.Fprintln(w, "  1  Помилка даних, файлів, шаблону або аналізу")
 	fmt.Fprintln(w, "  2  Помилка виклику або аргументів командного рядка")
 }

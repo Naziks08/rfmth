@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Report.Competition}} · Результативність футбольних матчів</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:60rem;font:1rem/1.55 system-ui,sans-serif;color:#182e29;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.5rem;border-bottom:1px solid #bdcfc9}
+dt{font-weight:600}dd{margin:0}
+</style>
+</head>
+<body><main>
+<header>
+<p>Варіант 18 · Результативність футбольних матчів</p>
+<h1>{{.Report.Competition}}</h1>
+</header>
+<section aria-labelledby="stats"><h2 id="stats">Підсумки турніру</h2>
+<dl class="metrics">
+<div><dt>Матчі</dt><dd>{{.Report.Stats.Count}}</dd></div>
+<div><dt>Усього голів</dt><dd>{{.Report.Stats.Sum}}</dd></div>
+<div><dt>Мінімум</dt><dd>{{.Report.Stats.Min}}</dd></div>
+<div><dt>Максимум</dt><dd>{{.Report.Stats.Max}}</dd></div>
+<div><dt>Середнє за матч</dt><dd>{{printf "%.2f" .Report.Stats.Average}}</dd></div>
+</dl>
+<p class="note">Мінімум і максимум показують найменшу та найбільшу кількість голів в одному матчі. Середнє — сума голів, поділена на кількість матчів, з округленням до сотих для показу.</p>
+</section>
+<div class="breakdown">
+<section aria-labelledby="groups"><h2 id="groups">Результативність</h2>
+<table><thead><tr><th scope="col">Категорія</th><th scope="col">Матчі</th></tr></thead>
+<tbody>{{range .Report.Categories}}<tr><th scope="row">{{.Category}}</th><td>{{.Count}}</td></tr>{{end}}</tbody></table>
+<p class="note">Межі категорій у голах за матч: 0, 1–2, 3–4 та 5–12.</p>
+</section>
+<section aria-labelledby="repeats"><h2 id="repeats">Повторювані значення</h2>
+{{if .Report.Duplicates}}<table><thead><tr><th scope="col">Голи за матч</th><th scope="col">Матчі</th></tr></thead>
+<tbody>{{range .Report.Duplicates}}<tr><th scope="row">{{.Goals}}</th><td>{{.Count}}</td></tr>{{end}}</tbody></table>
+{{else}}<p>Повторів немає.</p>{{end}}
+</section></div>
+<section aria-labelledby="matches"><h2 id="matches">Усі матчі</h2>
+<table><thead><tr><th scope="col">№ матчу</th><th scope="col">Голи</th><th scope="col">Категорія</th></tr></thead>
+<tbody>{{range $i,$g:=.Report.Goals}}<tr><th scope="row">{{position $i}}</th><td>{{$g}}</td><td>{{$g.Category}}</td></tr>{{end}}</tbody></table>
+</section>
+<footer><h2>Дані та час</h2><dl class="metadata">
+<div><dt>Походження</dt><dd>Навчальний генератор (generator)</dd></div>
+<div><dt>Режим аналізу</dt><dd>{{.Mode}}</dd></div>
+<div><dt>Набір отримано</dt><dd><time datetime="{{timestamp .AcquiredAt}}">{{timestamp .AcquiredAt}}</time></dd></div>
+<div><dt>Звіт сформовано</dt><dd><time datetime="{{timestamp .CreatedAt}}">{{timestamp .CreatedAt}}</time></dd></div>
+</dl></footer>
+</main></body></html>
