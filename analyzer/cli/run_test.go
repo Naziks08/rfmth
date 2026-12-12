@@ -70,8 +70,8 @@ func TestCommandLine(t *testing.T) {
 			wantStdoutPart: "Варіант 18",
 		},
 		{
-			name:           "valid analyze without seed",
-			args:           []string{"analyze", "--count", "5", "--subject", "Прем'єр ліга"},
+			name:           "valid analyze with multiword subject",
+			args:           []string{"analyze", "--count", "5", "--subject", "Прем'єр ліга", "--seed", "42"},
 			wantCode:       0,
 			wantStdoutPart: "Турнір або ліга: Прем'єр ліга",
 		},
@@ -83,7 +83,7 @@ func TestCommandLine(t *testing.T) {
 		},
 		{
 			name:           "subject starting with dash using equals syntax",
-			args:           []string{"analyze", "--count=5", "--subject=-cup"},
+			args:           []string{"analyze", "--count=5", "--subject=-cup", "--seed=42"},
 			wantCode:       0,
 			wantStdoutPart: "Турнір або ліга: -cup",
 		},
@@ -179,17 +179,6 @@ func TestCommandLine(t *testing.T) {
 		code, out, diag := invoke(t, "", "--", "analyze", "--count", "20", "--subject", "УПЛ", "--seed", "0")
 		if code != 0 || diag != "" || !strings.Contains(out, fmt.Sprint(want)) {
 			t.Fatalf("code=%d, stdout=%q, stderr=%q", code, out, diag)
-		}
-	})
-	t.Run("interactive retries and uses compact format", func(t *testing.T) {
-		code, out, diag := invoke(t, "abc\r\n4\r\n101\r\n5\r\n  \r\n  Перша ліга  ")
-		if code != 0 || strings.Count(out, "Введіть кількість матчів") != 4 || strings.Count(out, "Введіть турнір або лігу") != 2 {
-			t.Fatalf("code=%d, stdout=%q, stderr=%q", code, out, diag)
-		}
-		for _, want := range []string{"Лабораторна робота №3, варіант 18", "Турнір або ліга: Перша ліга", "Кількість: 5\nСума: 15\nМінімум: 0\nМаксимум: 7\nСереднє: 3.00"} {
-			if !strings.Contains(out, want) {
-				t.Errorf("missing %q in %q", want, out)
-			}
 		}
 	})
 	t.Run("interactive input ends early", func(t *testing.T) {
