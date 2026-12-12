@@ -4,14 +4,68 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Naziks08/rfmth/analyzer"
+	"github.com/Naziks08/rfmth/analyzer/dataset"
 )
 
 func runFiles(args []string, source GoalSource) (int, string, string) {
 	var out, diag bytes.Buffer
 	code := Run(args, strings.NewReader(""), &out, &diag, source)
 	return code, out.String(), diag.String()
+}
+
+func TestNewGeneratesSeparateReports(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, goals := range [][]int{
+		{0, 2, 4, 7, 2, 1, 3, 2, 4, 5, 1, 2},
+		{4, 0, 7, 2, 2, 6, 5, 4, 3, 9, 8, 1},
+	} {
+		source := &stubGoalSource{values: goals}
+		code, out, diag := runFiles([]string{"--", "new"}, source)
+		if code != 0 || diag != "" || source.calledSeed || source.calledCount != 12 || source.calledSubj != "Кубок України" {
+			t.Fatalf("new: code=%d, stderr=%q, source=%+v", code, diag, source)
+		}
+		_, path, found := strings.Cut(out, "Файл даних: ")
+		if !found {
+			t.Fatal("немає шляху JSON у виведенні")
+		}
+		path, _, _ = strings.Cut(path, "\n")
+		data, err := dataset.Load(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := analyzer.NewMatchSeries("Кубок України", goals)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if data.Seed != nil || !slices.Equal(data.Series.Goals(), want.Goals()) {
+			t.Fatalf("отримано %v, очікувалося %v без seed", data, goals)
+		}
+		htmlPath := strings.TrimSuffix(path, ".json") + ".html"
+		html, err := os.ReadFile(htmlPath)
+		if err != nil || !strings.Contains(out, htmlPath) || !bytes.Contains(html, []byte(">online<")) {
+			t.Fatalf("HTML %q: %v, stdout=%q", htmlPath, err, out)
+		}
+	}
+	files, err := os.ReadDir(".")
+	if err != nil || len(files) != 4 {
+		t.Fatalf("очікувалося дві пари файлів, отримано %v, %v", files, err)
+	}
+}
+
+func TestNewRejectsFixedInputs(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, arg := range []string{"--seed=42", "--mode=offline", "--input=dataset.json", "--count=4", "--subject= "} {
+		source := &stubGoalSource{}
+		code, out, diag := runFiles([]string{"new", arg}, source)
+		if code != 2 || out != "" || diag == "" || source.calledCount != 0 {
+			t.Errorf("new %s: code=%d, stdout=%q, stderr=%q", arg, code, out, diag)
+		}
+	}
 }
 
 func TestBothModes(t *testing.T) {

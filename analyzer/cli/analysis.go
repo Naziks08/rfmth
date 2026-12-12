@@ -20,6 +20,12 @@ type analyzeOptions struct {
 }
 
 func (o *analyzeOptions) flags(fs *flag.FlagSet) {
+	if fs.Name() == "new" {
+		o.mode = "online"
+		fs.IntVar(&o.count, "count", 12, "кількість матчів")
+		fs.StringVar(&o.subject, "subject", "Кубок України", "турнір або ліга")
+		return
+	}
 	fs.StringVar(&o.mode, "mode", "online", "online або offline")
 	fs.IntVar(&o.count, "count", 0, "кількість матчів")
 	fs.StringVar(&o.subject, "subject", "", "турнір або ліга")
@@ -48,13 +54,13 @@ func (o *analyzeOptions) validate(fs *flag.FlagSet) error {
 		if present["input"] {
 			return fmt.Errorf("--input заборонено в режимі online")
 		}
-		if !present["count"] {
+		if fs.Name() == "analyze" && !present["count"] {
 			return fmt.Errorf("обов'язковий прапорець --count не задано (дозволено від 5 до 100)")
 		}
 		if err := analyzer.ValidateCount(o.count); err != nil {
 			return err
 		}
-		if !present["subject"] {
+		if fs.Name() == "analyze" && !present["subject"] {
 			return fmt.Errorf("обов'язковий прапорець --subject не задано")
 		}
 		cleaned, err := analyzer.ValidateCompetition(o.subject)

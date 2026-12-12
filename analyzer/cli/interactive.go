@@ -41,7 +41,8 @@ func runInteractive(stdin io.Reader, stdout, stderr io.Writer, source GoalSource
 			fmt.Fprintln(stderr, err)
 			continue
 		}
-		return runAnalyze([]string{"--count", strconv.Itoa(count), "--subject", competition}, stdout, stderr, source, WriteInteractiveReport)
+		args := []string{"--count", strconv.Itoa(count), "--subject", competition}
+		return runAnalyze("analyze", args, stdout, stderr, source, WriteInteractiveReport)
 	}
 }
 
