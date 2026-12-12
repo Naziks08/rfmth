@@ -1,0 +1,15 @@
+# Compiled binaries and build artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+/rfmth
+
+# Local environment and IDE files
+.env
+.vscode/
+.idea/
+*.log
