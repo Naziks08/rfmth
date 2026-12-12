@@ -108,6 +108,20 @@ func TestRunCLI_TableDriven(t *testing.T) {
 			wantStdoutPart: "--count",
 		},
 		{
+			name:           "extra argument after short analyze help",
+			args:           []string{"analyze", "-h", "extra"},
+			source:         &stubGoalSource{},
+			wantCode:       exitUsageErr,
+			wantStderrPart: "зайві",
+		},
+		{
+			name:           "unknown flag after long analyze help",
+			args:           []string{"analyze", "--help", "--unknown"},
+			source:         &stubGoalSource{},
+			wantCode:       exitUsageErr,
+			wantStderrPart: "зайві",
+		},
+		{
 			name:           "version subcommand",
 			args:           []string{"version"},
 			source:         &stubGoalSource{},

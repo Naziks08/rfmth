@@ -91,6 +91,10 @@ func runAnalyze(args []string, stdout, stderr io.Writer, source cli.GoalSource, 
 
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
+			if fs.NArg() > 0 {
+				fmt.Fprintf(stderr, "Помилка параметрів: зайві аргументи після прапорця довідки: %v\n", fs.Args())
+				return exitUsageErr
+			}
 			printAnalyzeHelp(stdout)
 			return exitSuccess
 		}
