@@ -127,6 +127,8 @@ func printRootHelp(w io.Writer) {
 	fmt.Fprintln(w, "  analyze   Проаналізувати матчі з генератора (online) або JSON (offline)")
 	fmt.Fprintln(w, "  help      Показати цю довідку")
 	fmt.Fprintln(w, "  version   Показати версію утиліти та варіант")
+	fmt.Fprintln(w, "Типовий режим — online. У режимі offline без --input читається dataset.json.")
+	fmt.Fprintln(w, "Для --save та --report виберіть вільні імена. Наявні файли не перезаписуються.")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Приклади:")
 	fmt.Fprintln(w, "  go run . -- analyze --mode offline --input dataset.json --report matches.html")

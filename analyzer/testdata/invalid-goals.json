@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "variant": 18,
+  "competition": "Кубок України",
+  "unit": "goals",
+  "origin": "generator",
+  "acquired_at": "2026-12-12T15:12:37.7746855Z",
+  "seed": 42,
+  "goals": [
+    13,
+    4,
+    2,
+    7,
+    6,
+    5,
+    0,
+    7,
+    7,
+    2,
+    7,
+    11
+  ]
+}

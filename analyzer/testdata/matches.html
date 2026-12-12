@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кубок України · Результативність футбольних матчів</title>
+<style>
+:root{color-scheme:light;--ink:#142b25;--green:#0e4d3b;--muted:#475e56;--line:#d3dfd8;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f1;color:var(--ink);font:1rem/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main{max-width:64rem;margin:2.4rem auto;padding:0 1.2rem}
+header{background:var(--green);color:white;border-bottom:.4rem solid #b8d788;padding:2rem clamp(1.2rem,4vw,3.25rem)}
+header p{margin:0;color:#d6e8dc;font-size:.9rem;font-weight:600}
+h1{font:600 clamp(2rem,6vw,3.9rem)/1.1 Georgia,serif;margin:.65rem 0 .25rem}
+h2{font-size:1.28rem;line-height:1.25;margin:0 0 1rem}
+section,footer{background:var(--paper);border:1px solid var(--line);margin:1rem 0 0;padding:clamp(1rem,3vw,1.8rem)}
+.metrics,.metadata{display:grid;gap:1rem;margin:0}
+.metrics{grid-template-columns:repeat(5,minmax(0,1fr));margin:1.25rem 0}
+.metrics div{border-left:.18rem solid #bed5bc;padding-left:.8rem}
+dt{font-size:.85rem;font-weight:600;color:var(--muted)}
+dd{margin:0}.metrics dd{font-weight:650;font-size:clamp(1.5rem,3vw,2.3rem);letter-spacing:-.04em}
+.note{font-size:.88rem;color:var(--muted);margin:1rem 0 0;max-width:78ch}
+.breakdown{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+table{border-collapse:collapse;width:100%;font-size:.96rem}
+th,td{text-align:left;vertical-align:top;padding:.56rem .7rem;border-bottom:1px solid var(--line)}
+thead{background:#e9f0e9;color:var(--green)}thead th{font-size:.86rem}
+tbody th{font-weight:500}tbody tr:nth-child(even){background:#f7f9f6}
+.breakdown td{text-align:right}.breakdown thead th:last-child{text-align:right}
+.metadata{grid-template-columns:repeat(2,minmax(0,1fr));font-size:.92rem}
+footer{background:#e8efe8}
+@media(max-width:44rem){main{margin:1rem auto;padding:0 .75rem}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.breakdown{display:block}.metadata{grid-template-columns:1fr}th,td{padding:.48rem .4rem}}
+@media print{body{background:white;color:black}main{max-width:none;margin:0;padding:0}header,footer{background:white;color:black}header p{color:black}section,footer{border:0;padding:1rem 0}tr,.metrics{break-inside:avoid}thead{display:table-header-group}}
+</style>
+</head>
+<body><main>
+<header>
+<p>Варіант 18 · Результативність футбольних матчів</p>
+<h1>Кубок України</h1>
+</header>
+<section aria-labelledby="stats"><h2 id="stats">Підсумки турніру</h2>
+<dl class="metrics">
+<div><dt>Матчі</dt><dd>12</dd></div>
+<div><dt>Усього голів</dt><dd>62</dd></div>
+<div><dt>Мінімум</dt><dd>0</dd></div>
+<div><dt>Максимум</dt><dd>11</dd></div>
+<div><dt>Середнє за матч</dt><dd>5.17</dd></div>
+</dl>
+<p class="note">Мінімум і максимум показують найменшу та найбільшу кількість голів в одному матчі. Середнє — сума голів, поділена на кількість матчів, з округленням до сотих для показу.</p>
+</section>
+<div class="breakdown">
+<section aria-labelledby="groups"><h2 id="groups">Результативність</h2>
+<table><thead><tr><th scope="col">Категорія</th><th scope="col">Матчі</th></tr></thead>
+<tbody><tr><th scope="row">без голів</th><td>1</td></tr><tr><th scope="row">низька результативність</th><td>2</td></tr><tr><th scope="row">середня</th><td>2</td></tr><tr><th scope="row">висока</th><td>7</td></tr></tbody></table>
+<p class="note">Межі категорій у голах за матч: 0, 1–2, 3–4 та 5–12.</p>
+</section>
+<section aria-labelledby="repeats"><h2 id="repeats">Повторювані значення</h2>
+<table><thead><tr><th scope="col">Голи за матч</th><th scope="col">Матчі</th></tr></thead>
+<tbody><tr><th scope="row">2</th><td>2</td></tr><tr><th scope="row">4</th><td>2</td></tr><tr><th scope="row">7</th><td>4</td></tr></tbody></table>
+
+</section></div>
+<section aria-labelledby="matches"><h2 id="matches">Усі матчі</h2>
+<table><thead><tr><th scope="col">№ матчу</th><th scope="col">Голи</th><th scope="col">Категорія</th></tr></thead>
+<tbody><tr><th scope="row">1</th><td>4</td><td>середня</td></tr><tr><th scope="row">2</th><td>4</td><td>середня</td></tr><tr><th scope="row">3</th><td>2</td><td>низька результативність</td></tr><tr><th scope="row">4</th><td>7</td><td>висока</td></tr><tr><th scope="row">5</th><td>6</td><td>висока</td></tr><tr><th scope="row">6</th><td>5</td><td>висока</td></tr><tr><th scope="row">7</th><td>0</td><td>без голів</td></tr><tr><th scope="row">8</th><td>7</td><td>висока</td></tr><tr><th scope="row">9</th><td>7</td><td>висока</td></tr><tr><th scope="row">10</th><td>2</td><td>низька результативність</td></tr><tr><th scope="row">11</th><td>7</td><td>висока</td></tr><tr><th scope="row">12</th><td>11</td><td>висока</td></tr></tbody></table>
+</section>
+<footer><h2>Дані та час</h2><dl class="metadata">
+<div><dt>Походження</dt><dd>Навчальний генератор (generator)</dd></div>
+<div><dt>Режим аналізу</dt><dd>offline</dd></div>
+<div><dt>Набір отримано</dt><dd><time datetime="2026-12-12T15:12:37.7746855Z">2026-12-12T15:12:37.7746855Z</time></dd></div>
+<div><dt>Звіт сформовано</dt><dd><time datetime="2026-12-12T15:12:38.4112672Z">2026-12-12T15:12:38.4112672Z</time></dd></div>
+</dl></footer>
+</main></body></html>
