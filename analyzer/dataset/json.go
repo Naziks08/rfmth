@@ -84,9 +84,8 @@ func Decode(r io.Reader) (Dataset, error) {
 		return Dataset{}, errors.New("JSON має бути в UTF-8")
 	}
 	dec := json.NewDecoder(bytes.NewReader(b))
-	dec.DisallowUnknownFields()
-	var doc record
-	if err := dec.Decode(&doc); err != nil {
+	doc, err := readRecord(dec)
+	if err != nil {
 		return Dataset{}, err
 	}
 	if err := dec.Decode(new(json.RawMessage)); err != io.EOF {
@@ -125,4 +124,44 @@ func Decode(r io.Reader) (Dataset, error) {
 		return Dataset{}, err
 	}
 	return Dataset{Series: series, AcquiredAt: acquired, Seed: seed}, nil
+}
+
+// readRecord перевіряє точне написання та одноразову присутність кожного поля.
+func readRecord(dec *json.Decoder) (record, error) {
+	var doc record
+	first, err := dec.Token()
+	if err != nil {
+		return doc, err
+	}
+	if first != json.Delim('{') {
+		return doc, errors.New("очікується JSON-об’єкт")
+	}
+	fields := map[string]any{
+		"schema_version": &doc.Version, "variant": &doc.Variant,
+		"competition": &doc.Competition, "unit": &doc.Unit, "origin": &doc.Origin,
+		"acquired_at": &doc.AcquiredAt, "seed": &doc.Seed, "goals": &doc.Goals,
+	}
+	for dec.More() {
+		token, err := dec.Token()
+		if err != nil {
+			return doc, err
+		}
+		key, ok := token.(string)
+		target, found := fields[key]
+		if !ok || !found {
+			return doc, fmt.Errorf("невідоме або повторене поле %q", key)
+		}
+		if err := dec.Decode(target); err != nil {
+			return doc, fmt.Errorf("поле %s: %w", key, err)
+		}
+		delete(fields, key)
+	}
+	if _, err := dec.Token(); err != nil {
+		return doc, err
+	}
+	delete(fields, "seed")
+	for key := range fields {
+		return doc, fmt.Errorf("відсутнє обов’язкове поле %s", key)
+	}
+	return doc, nil
 }

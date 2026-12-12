@@ -17,6 +17,8 @@ const validJSON = `{"schema_version":1,"variant":18,"competition":"УПЛ","unit
 func TestStrictDecode(t *testing.T) {
 	for _, tc := range []struct{ name, doc string }{
 		{"empty", ""}, {"broken", "{"}, {"too large", validJSON + strings.Repeat(" ", MaxBytes)},
+		{"incorrect field casing", strings.Replace(validJSON, "competition", "Competition", 1)},
+		{"duplicate field", strings.Replace(validJSON, "{", `{"variant":18,`, 1)},
 		{"second document", validJSON + " {}"}, {"suffix", validJSON + " text"},
 		{"unknown field", strings.Replace(validJSON, "{", `{"other":0,`, 1)},
 		{"schema", strings.Replace(validJSON, `"schema_version":1`, `"schema_version":2`, 1)},
