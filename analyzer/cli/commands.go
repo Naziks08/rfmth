@@ -11,7 +11,7 @@ import (
 
 const (
 	appName    = "rfmth"
-	appVersion = "1.2.0"
+	appVersion = "1.3.0"
 
 	exitSuccess  = 0
 	exitDataErr  = 1
@@ -27,7 +27,7 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer, source GoalSo
 		args = args[1:]
 	}
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "Помилка виклику: не вказано підкоманду (очікується live, new, analyze, help або version).")
+		fmt.Fprintln(stderr, "Помилка виклику: не вказано підкоманду (очікується new, analyze, help або version).")
 		printShortUsage(stderr)
 		return exitUsageErr
 	}
@@ -36,7 +36,7 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer, source GoalSo
 	rest := args[1:]
 
 	switch subcommand {
-	case "analyze", "new", "live":
+	case "analyze", "new":
 		return runAnalyze(subcommand, rest, stdout, stderr, source, WriteReport)
 	case "help", "-h", "--help":
 		if len(rest) > 0 {
@@ -72,8 +72,8 @@ func runAnalyze(command string, args []string, stdout, stderr io.Writer, source 
 				fmt.Fprintf(stderr, "Помилка параметрів: зайві аргументи після прапорця довідки: %v\n", fs.Args())
 				return exitUsageErr
 			}
-			if command == "new" || command == "live" {
-				printGeneratorHelp(stdout, command)
+			if command == "new" {
+				printNewHelp(stdout)
 			} else {
 				printAnalyzeHelp(stdout)
 			}
@@ -94,10 +94,6 @@ func runAnalyze(command string, args []string, stdout, stderr io.Writer, source 
 		fmt.Fprintf(stderr, "Помилка аргументів: %v\n", err)
 		return exitUsageErr
 	}
-	if command == "live" {
-		return runLive(opts, source, stdout, stderr)
-	}
-
 	data, err := opts.collect(source)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -123,13 +119,13 @@ func runAnalyze(command string, args []string, stdout, stderr io.Writer, source 
 	}
 	if command == "new" {
 		fmt.Fprintf(stdout, "\nФайл даних: %s\nHTML-звіт: %s\n", opts.save, opts.report)
-		openInBrowser(opts.report, stdout, stderr)
+		openReport(opts.report, stdout, stderr)
 	}
 	return exitSuccess
 }
 
 func printShortUsage(w io.Writer) {
-	fmt.Fprintf(w, "Використання: %s [live|new|analyze|help|version] [прапорці]\n", appName)
+	fmt.Fprintf(w, "Використання: %s [new|analyze|help|version] [прапорці]\n", appName)
 	fmt.Fprintf(w, "Запустіть '%s help' або '%s analyze -h' для довідки.\n", appName, appName)
 }
 
@@ -140,7 +136,6 @@ func printRootHelp(w io.Writer) {
 	fmt.Fprintln(w, "Категорії: 0 – без голів, 1–2 – низька результативність, 3–4 – середня, 5+ – висока")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Підкоманди:")
-	fmt.Fprintln(w, "  live      Генерувати нові матчі при кожному оновленні сторінки в браузері")
 	fmt.Fprintln(w, "  new       Згенерувати нові матчі й зберегти їх у JSON та HTML з новими іменами")
 	fmt.Fprintln(w, "  analyze   Проаналізувати матчі з генератора (online) або JSON (offline)")
 	fmt.Fprintln(w, "  help      Показати цю довідку")
@@ -149,7 +144,6 @@ func printRootHelp(w io.Writer) {
 	fmt.Fprintln(w, "Для --save та --report виберіть вільні імена. Наявні файли не перезаписуються.")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Приклади:")
-	fmt.Fprintln(w, "  go run . -- live")
 	fmt.Fprintln(w, "  go run . -- new")
 	fmt.Fprintln(w, "  go run . -- analyze --mode offline --input dataset.json --report matches.html")
 	fmt.Fprintln(w, "  go run .    (введіть кількість матчів і назву ліги в терміналі)")
@@ -158,22 +152,18 @@ func printRootHelp(w io.Writer) {
 	fmt.Fprintf(w, "  go run . -- analyze --count 20 --subject \"УПЛ\"\n")
 }
 
-func printGeneratorHelp(w io.Writer, command string) {
+func printNewHelp(w io.Writer) {
 	fmt.Fprintln(w, "Нові результати футбольних матчів (варіант 18)")
-	printAnalyzeShortUsage(w, command)
+	printAnalyzeShortUsage(w, "new")
 	fmt.Fprintln(w, "Типово програма генерує 12 матчів для турніру «Кубок України».")
-	if command == "live" {
-		fmt.Fprintln(w, "Відкрийте локальну адресу в браузері. Натискайте F5 для нових матчів.")
-		fmt.Fprintln(w, "Файли не створюються. Для зупинки натисніть Ctrl+C у терміналі.")
-		return
-	}
 	fmt.Fprintln(w, "Кожен запуск зберігає JSON та HTML з часом генерації в назвах файлів.")
-	fmt.Fprintln(w, "У терміналі Windows програма також відкриває новий HTML у браузері.")
+	fmt.Fprintln(w, "У терміналі Windows програма відкриває локальний HTML-файл у браузері.")
+	fmt.Fprintln(w, "Для іншої серії матчів повторіть команду new.")
 }
 
 func printAnalyzeShortUsage(w io.Writer, command string) {
-	if command == "new" || command == "live" {
-		fmt.Fprintf(w, "Використання: %s %s [--count <5..100>] [--subject <назва>]\n", appName, command)
+	if command == "new" {
+		fmt.Fprintf(w, "Використання: %s new [--count <5..100>] [--subject <назва>]\n", appName)
 		return
 	}
 	fmt.Fprintf(w, "Використання: %s analyze [--mode online] --count <5..100> --subject <назва> [--seed N] [--save PATH] [--report PATH]\nабо: analyze --mode offline [--input PATH] [--report PATH]\n", appName)

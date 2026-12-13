@@ -20,7 +20,7 @@ type analyzeOptions struct {
 }
 
 func (o *analyzeOptions) flags(fs *flag.FlagSet) {
-	if fs.Name() == "new" || fs.Name() == "live" {
+	if fs.Name() == "new" {
 		o.mode = "online"
 		fs.IntVar(&o.count, "count", 12, "кількість матчів")
 		fs.StringVar(&o.subject, "subject", "Кубок України", "турнір або ліга")

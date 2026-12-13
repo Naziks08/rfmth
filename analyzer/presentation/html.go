@@ -16,7 +16,6 @@ type HTMLReport struct {
 	Report                analyzer.MatchReport
 	Mode                  string
 	AcquiredAt, CreatedAt time.Time
-	Live                  bool
 }
 
 func WriteHTML(w io.Writer, view HTMLReport) error {

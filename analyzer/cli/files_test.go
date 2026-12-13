@@ -50,9 +50,6 @@ func TestNewGeneratesSeparateReports(t *testing.T) {
 		if err != nil || !strings.Contains(out, htmlPath) || !bytes.Contains(html, []byte(">online<")) {
 			t.Fatalf("HTML %q: %v, stdout=%q", htmlPath, err, out)
 		}
-		if bytes.Contains(html, []byte("Нові матчі")) {
-			t.Fatal("збережений звіт містить кнопку локального перегляду")
-		}
 	}
 	files, err := os.ReadDir(".")
 	if err != nil || len(files) != 4 {
